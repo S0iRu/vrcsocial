@@ -473,10 +473,10 @@ export default function FriendDetailsPage() {
                                             </p>
                                         </div>
                                     )}
-                                    {friend.instance.description && (
+                                    {friend.world.description && (
                                         <div className="p-3 rounded-xl bg-white/5 border border-white/5 col-span-2">
                                             <p className="text-xs text-slate-400 uppercase">Description</p>
-                                            <p className="text-white font-medium mt-1 whitespace-pre-wrap">{friend.instance.description}</p>
+                                            <p className="text-white font-medium mt-1 whitespace-pre-wrap">{friend.world.description}</p>
                                         </div>
                                     )}
                                     {friend.instance.vibeNames && friend.instance.vibeNames.length > 0 && (

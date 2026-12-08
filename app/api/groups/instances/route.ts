@@ -114,6 +114,7 @@ export async function GET(req: NextRequest) {
             worldId: string;
             worldName: string;
             worldImageUrl?: string;
+            worldDescription?: string;
             instanceType: string;
             region: string;
             userCount?: number;
@@ -157,6 +158,7 @@ export async function GET(req: NextRequest) {
 
             const worldName = pickNonEmptyString(world?.name) || `World ${worldId}`;
             const worldImageUrl = pickNonEmptyString(world?.thumbnailImageUrl, world?.imageUrl);
+            const worldDescription = pickNonEmptyString(world?.description);
             const region = regionLabelFromLocation(location)
                 || (typeof instance.photonRegion === 'string' ? regionLabelFromCode(instance.photonRegion) : '')
                 || (typeof instance.region === 'string' ? regionLabelFromCode(instance.region) : '');
@@ -177,6 +179,7 @@ export async function GET(req: NextRequest) {
                 worldId,
                 worldName,
                 worldImageUrl: worldImageUrl || undefined,
+                worldDescription: worldDescription || undefined,
                 instanceType,
                 region,
                 userCount: extras.occupancy,
@@ -243,6 +246,7 @@ export async function GET(req: NextRequest) {
                 worldId: instance.worldId,
                 worldName: instance.worldName,
                 worldImageUrl: instance.worldImageUrl,
+                worldDescription: instance.worldDescription,
                 instanceType: instance.instanceType,
                 region: instance.region,
                 userCount: instance.userCount,

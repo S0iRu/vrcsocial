@@ -794,7 +794,7 @@ export const FriendsProvider = ({ children }: { children: React.ReactNode }) => 
         } finally {
             setLoading(false);
         }
-    }, [rebuildInstances, rebuildOfflineFriends, saveTimestamps, saveWorldCache, saveGroupCache, fetchGroupInfo]);
+    }, [rebuildInstances, rebuildOfflineFriends, saveTimestamps, saveWorldCache, saveGroupCache]);
 
     // Handle SSE events
     const handleSSEEvent = useCallback(async (eventType: string, data: unknown) => {

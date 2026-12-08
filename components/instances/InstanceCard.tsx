@@ -11,10 +11,10 @@ export type InstanceCardModel = {
     id: string;
     worldName: string;
     worldImageUrl?: string;
+    worldDescription?: string | null;
     instanceType: string;
     region?: string;
     instanceDisplayName?: string | null;
-    instanceDescription?: string | null;
     instanceCategory?: string | null;
     instanceVibes?: string[];
     instanceLanguages?: string[];
@@ -34,10 +34,10 @@ export function toInstanceCardModel(group: InstanceGroup): InstanceCardModel {
         id: group.id,
         worldName: group.worldName,
         worldImageUrl: group.worldImageUrl,
+        worldDescription: group.worldDescription,
         instanceType: group.instanceType,
         region: group.region,
         instanceDisplayName: group.instanceDisplayName,
-        instanceDescription: group.instanceDescription,
         instanceCategory: group.instanceCategory,
         instanceVibes: group.instanceVibes,
         instanceLanguages: group.instanceLanguages,
@@ -144,9 +144,9 @@ export function InstanceCard({ group }: { group: InstanceCardModel }) {
                         ★{group.favoriteCount}/{group.trackedFriends}/{users}/{group.capacity ?? '-'}
                     </span>
                 </div>
-                {group.instanceDescription && (
+                {group.worldDescription && (
                     <p className="text-[11px] md:text-xs text-slate-500 mt-3 line-clamp-2">
-                        {group.instanceDescription}
+                        {group.worldDescription}
                     </p>
                 )}
             </div>

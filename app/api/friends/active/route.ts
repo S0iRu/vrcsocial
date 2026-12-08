@@ -50,6 +50,7 @@ type VrcUserApi = {
 type VrcWorldApi = {
     name?: string;
     thumbnailImageUrl?: string;
+    description?: string;
 };
 
 type VrcGroupApi = {
@@ -101,7 +102,7 @@ const parseGroup = (value: unknown): VrcGroupApi | null => {
 
 // Server-side in-memory caches (survive across requests, reset on server restart)
 const serverGroupCache = new Map<string, { name: string; cachedAt: number }>();
-const serverWorldCache = new Map<string, { name: string; thumbnailImageUrl?: string; cachedAt: number }>();
+const serverWorldCache = new Map<string, { name: string; thumbnailImageUrl?: string; description?: string; cachedAt: number }>();
 const serverUserIconCache = new Map<string, { icon: string; cachedAt: number }>();
 const SERVER_CACHE_TTL = 24 * 60 * 60 * 1000;
 
@@ -398,7 +399,7 @@ export async function GET(req: NextRequest) {
         for (const wid of worldIdList) {
             const cached = serverWorldCache.get(wid);
             if (cached && (now - cached.cachedAt) < SERVER_CACHE_TTL) {
-                worldMap.set(wid, { name: cached.name, thumbnailImageUrl: cached.thumbnailImageUrl });
+                worldMap.set(wid, { name: cached.name, thumbnailImageUrl: cached.thumbnailImageUrl, description: cached.description });
             } else {
                 uncachedWorldIds.push(wid);
             }
@@ -419,6 +420,7 @@ export async function GET(req: NextRequest) {
                                 serverWorldCache.set(wid, {
                                     name: wData.name,
                                     thumbnailImageUrl: wData.thumbnailImageUrl,
+                                    description: typeof wData.description === 'string' ? wData.description : undefined,
                                     cachedAt: Date.now()
                                 });
                             }
@@ -524,6 +526,7 @@ export async function GET(req: NextRequest) {
         const simplifiedFriends = allActiveFriends.map((f) => {
             let worldName = f.location || 'Unknown';
             let worldImageUrl = null;
+            let worldDescription: string | null = null;
             let isPrivate = false;
             const isFavorite = favoriteIds.has(f.id);
             
@@ -553,6 +556,7 @@ export async function GET(req: NextRequest) {
                 if (wData) {
                     worldName = wData.name || worldName;
                     worldImageUrl = wData.thumbnailImageUrl;
+                    worldDescription = typeof wData.description === 'string' ? wData.description : null;
                 }
 
                 if (f.location === 'private') {
@@ -582,6 +586,7 @@ export async function GET(req: NextRequest) {
                 location: f.location,
                 worldName,
                 worldImageUrl,
+                worldDescription,
                 isPrivate,
                 isFavorite,
                 favoriteGroup,

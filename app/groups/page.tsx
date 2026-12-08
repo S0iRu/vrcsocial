@@ -13,6 +13,7 @@ type GroupInstance = {
     worldId: string;
     worldName: string;
     worldImageUrl?: string;
+    worldDescription?: string;
     instanceType: string;
     region?: string;
     userCount?: number;
@@ -162,10 +163,10 @@ export default function GroupInstancesPage() {
                             id: instance.location,
                             worldName: instance.worldName,
                             worldImageUrl: instance.worldImageUrl,
+                            worldDescription: instance.worldDescription,
                             instanceType: instance.instanceType,
                             region: instance.region,
                             instanceDisplayName: instance.displayName,
-                            instanceDescription: instance.description,
                             instanceCategory: instance.category,
                             instanceVibes: instance.vibes,
                             instanceLanguages: instance.languages,

@@ -16,6 +16,7 @@ export type Friend = {
     location: string;
     worldName?: string;
     worldImageUrl?: string;
+    worldDescription?: string | null;
     favoriteGroup?: string;
     joinedAt?: number;
     isPrivate?: boolean;
@@ -40,6 +41,8 @@ type WorldInfo = {
     id: string;
     name: string;
     thumbnailImageUrl?: string;
+    /** undefined = not fetched yet (older cache entries); '' = world has no description */
+    description?: string;
     cachedAt: number;
 };
 
@@ -63,6 +66,7 @@ export type InstanceGroup = {
     creatorId?: string;
     creatorName?: string;
     worldImageUrl?: string;
+    worldDescription?: string;
     groupId?: string;
     groupName?: string;
     ownerId?: string;
@@ -311,7 +315,7 @@ export const FriendsProvider = ({ children }: { children: React.ReactNode }) => 
     // Fetch world info
     const fetchWorldInfo = useCallback(async (worldId: string): Promise<WorldInfo | null> => {
         const cached = worldCacheRef.current.get(worldId);
-        if (cached && (Date.now() - cached.cachedAt) < WORLD_CACHE_TTL) return cached;
+        if (cached && cached.description !== undefined && (Date.now() - cached.cachedAt) < WORLD_CACHE_TTL) return cached;
 
         try {
             const res = await fetch(`/api/worlds/${worldId}`, { credentials: 'include' });
@@ -324,6 +328,7 @@ export const FriendsProvider = ({ children }: { children: React.ReactNode }) => 
                     id: data.id,
                     name: data.name,
                     thumbnailImageUrl: typeof data.thumbnailImageUrl === 'string' ? data.thumbnailImageUrl : undefined,
+                    description: typeof data.description === 'string' ? data.description : '',
                     cachedAt: Date.now()
                 };
                 worldCacheRef.current.set(worldId, worldInfo);
@@ -426,6 +431,11 @@ export const FriendsProvider = ({ children }: { children: React.ReactNode }) => 
         const now = Date.now();
 
         friendsDataRef.current.forEach((f, id) => friendMap.set(id, f.name || f.displayName || id));
+        const worldDescriptionFor = (f: Friend) => {
+            if (f.worldDescription) return f.worldDescription;
+            if (!f.location?.startsWith('wrld_')) return undefined;
+            return worldCacheRef.current.get(f.location.split(':')[0])?.description || undefined;
+        };
 
         friendsDataRef.current.forEach((f) => {
             const loc = f.location || "offline";
@@ -446,6 +456,7 @@ export const FriendsProvider = ({ children }: { children: React.ReactNode }) => 
                     id: effectiveLoc,
                     worldName: isTraveling ? "Traveling" : (f.worldName || (isHiddenPrivateLocation(loc) ? "Private World" : `World ${loc.split(':')[0]}`)),
                     worldImageUrl: isTraveling ? undefined : f.worldImageUrl,
+                    worldDescription: isTraveling ? undefined : worldDescriptionFor(f),
                     instanceType: isTraveling ? "Traveling" : (info?.type || stats?.instanceType || f.instanceType || "Public"),
                     region: isTraveling ? "" : (isPrivateLocation(loc) ? "" : (info?.region || "US")),
                     userCount: 0,
@@ -476,6 +487,7 @@ export const FriendsProvider = ({ children }: { children: React.ReactNode }) => 
                     if (f.worldName && !f.worldName.startsWith('World ')) g.worldName = f.worldName;
                 }
                 if (!g.worldImageUrl && f.worldImageUrl) g.worldImageUrl = f.worldImageUrl;
+                if (!g.worldDescription) g.worldDescription = worldDescriptionFor(f);
                 if (stats?.userCount != null) g.instanceUserCount = stats.userCount;
                 if (stats?.capacity != null) g.instanceCapacity = stats.capacity;
                 if (!g.groupName && f.groupName) g.groupName = f.groupName;
@@ -657,11 +669,13 @@ export const FriendsProvider = ({ children }: { children: React.ReactNode }) => 
                     if (f.location?.startsWith('wrld_') && f.worldName) {
                         const worldId = f.location.split(':')[0];
                         const cachedWorld = worldCacheRef.current.get(worldId);
-                        if (!cachedWorld || (now - cachedWorld.cachedAt) > WORLD_CACHE_TTL) {
+                        const gainsDescription = typeof f.worldDescription === 'string' && cachedWorld?.description === undefined;
+                        if (!cachedWorld || gainsDescription || (now - cachedWorld.cachedAt) > WORLD_CACHE_TTL) {
                             worldCacheRef.current.set(worldId, {
                                 id: worldId,
                                 name: f.worldName,
                                 thumbnailImageUrl: f.worldImageUrl,
+                                description: typeof f.worldDescription === 'string' ? f.worldDescription : undefined,
                                 cachedAt: now
                             });
                             worldCacheChanged = true;
@@ -799,6 +813,7 @@ export const FriendsProvider = ({ children }: { children: React.ReactNode }) => 
                 const world = isObject(data.world) ? data.world : null;
                 let worldName = typeof world?.name === 'string' ? world.name : undefined;
                 let worldImageUrl = typeof world?.thumbnailImageUrl === 'string' ? world.thumbnailImageUrl : undefined;
+                const worldDescription = typeof world?.description === 'string' ? world.description : undefined;
 
                 if (!worldName && location.startsWith('wrld_')) {
                     const worldId = location.split(':')[0];
@@ -806,13 +821,15 @@ export const FriendsProvider = ({ children }: { children: React.ReactNode }) => 
                     if (cached) {
                         worldName = cached.name;
                         worldImageUrl = cached.thumbnailImageUrl;
-                    } else {
+                    }
+                    if (!cached || cached.description === undefined) {
                         fetchWorldInfo(worldId).then((info) => {
                             if (!info) return;
                             const friend = friendsDataRef.current.get(userId);
                             if (friend?.location !== location) return;
                             friend.worldName = info.name;
                             friend.worldImageUrl = info.thumbnailImageUrl;
+                            friend.worldDescription = info.description;
                             friendsDataRef.current.set(userId, friend);
                             rebuildInstances();
                             if (isFavorite) replaceLatestPlacePlaceholder(userId, info.name);
@@ -839,6 +856,7 @@ export const FriendsProvider = ({ children }: { children: React.ReactNode }) => 
                     location,
                     worldName: worldName || (location === 'private' ? 'Private World' : undefined),
                     worldImageUrl,
+                    worldDescription,
                     isPrivate: isPrivateLocation(location),
                     isFavorite,
                     favoriteGroup,
@@ -920,6 +938,7 @@ export const FriendsProvider = ({ children }: { children: React.ReactNode }) => 
                 const world = isObject(data.world) ? data.world : null;
                 let worldName = typeof world?.name === 'string' ? world.name : undefined;
                 let worldImageUrl = typeof world?.thumbnailImageUrl === 'string' ? world.thumbnailImageUrl : undefined;
+                const worldDescription = typeof world?.description === 'string' ? world.description : undefined;
 
                 if (!worldName && location.startsWith('wrld_')) {
                     const worldId = location.split(':')[0];
@@ -927,13 +946,15 @@ export const FriendsProvider = ({ children }: { children: React.ReactNode }) => 
                     if (cached) {
                         worldName = cached.name;
                         worldImageUrl = cached.thumbnailImageUrl;
-                    } else {
+                    }
+                    if (!cached || cached.description === undefined) {
                         fetchWorldInfo(worldId).then((info) => {
                             if (!info) return;
                             const friend = friendsDataRef.current.get(userId);
                             if (friend?.location !== location) return;
                             friend.worldName = info.name;
                             friend.worldImageUrl = info.thumbnailImageUrl;
+                            friend.worldDescription = info.description;
                             friendsDataRef.current.set(userId, friend);
                             rebuildInstances();
                             if (isFavorite) replaceLatestPlacePlaceholder(userId, info.name);
@@ -978,6 +999,7 @@ export const FriendsProvider = ({ children }: { children: React.ReactNode }) => 
                     location,
                     worldName: worldName || (location === 'private' ? 'Private World' : undefined),
                     worldImageUrl,
+                    worldDescription,
                     isPrivate: isPrivateLocation(location),
                     isFavorite,
                     favoriteGroup,

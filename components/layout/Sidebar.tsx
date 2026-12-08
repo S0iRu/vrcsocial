@@ -54,6 +54,8 @@ const Sidebar = () => {
     if (typeof window !== 'undefined') {
       localStorage.removeItem('vrc_logs');
     }
+    // Full page reload so FriendsProvider and the SSE connection drop the logged-out session's state.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.href = '/login';
   };
 

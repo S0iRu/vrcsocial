@@ -39,7 +39,8 @@ export default function LoginPage() {
                 if (data.requiresTwoFactorAuth) {
                     setStep('2fa');
                 } else {
-                    // Full page reload to reinitialize FriendsProvider
+                    // Full page reload to reinitialize FriendsProvider; router.push would keep its stale state.
+                    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
                     window.location.href = '/';
                 }
             } else if (res.status === 401 && data.requiresTwoFactorAuth) {
@@ -73,7 +74,8 @@ export default function LoginPage() {
             const data = await res.json();
 
             if (res.ok) {
-                // Full page reload to reinitialize FriendsProvider
+                // Full page reload to reinitialize FriendsProvider; router.push would keep its stale state.
+                // eslint-disable-next-line @next/next/no-location-assign-relative-destination
                 window.location.href = '/';
             } else {
                 setError(data.error || 'Verification failed');
